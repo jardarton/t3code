@@ -43,9 +43,9 @@ let
         fetcherVersion = 4;
         hash =
           if desktop then
-            "sha256-8MrqLkOu5wjprmkhZieZT+ZV/3D/azIPiJoFccoVFWQ="
+            "sha256-mtciYCaN3/pBRUFTUogvgbOqs32yxSote2WEUn0ZyO8="
           else
-            "sha256-0V47N34Y8PzMVEGFnHzhrv2TO4EzEz+7Ak7sHEMOGqQ=";
+            "sha256-f3sl8M66QIRR23LKOme+Cx9w6M0W23LMLqxV9nrjUDk=";
       };
       # Upstream skips ELF patching in the vendored dependency tree. node-pty
       # still needs libstdc++, and Electron dlopens libsecret for safeStorage.
@@ -97,6 +97,6 @@ t3code.override {
   t3code-resource-monitor = t3code.resourceMonitor.overrideAttrs {
     inherit (unwrapped) src version;
     sourceRoot = "source/native/resource-monitor";
-    cargoHash = "sha256-deTy3FFcOwhxZnEbWDXFGVFFoKUex434ADJQtchVzbs=";
+    cargoHash = "sha256-QartZALjE2BxgfKcV3CJjtG6oSNE/Vcbz2ESx1UrRbk=";
   };
 }
