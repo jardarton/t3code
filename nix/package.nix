@@ -43,9 +43,9 @@ let
         fetcherVersion = 4;
         hash =
           if desktop then
-            "sha256-mtciYCaN3/pBRUFTUogvgbOqs32yxSote2WEUn0ZyO8="
+            "sha256-5CDXuljdATMc7ze8SWEN9OYEuA4/VeD3jqUsOy9tjno="
           else
-            "sha256-f3sl8M66QIRR23LKOme+Cx9w6M0W23LMLqxV9nrjUDk=";
+            "sha256-fSn0ZFgGBr6MJkPkIXwxyEmLR21TgsCczCNOD3xj1v0=";
       };
       # Upstream skips ELF patching in the vendored dependency tree. node-pty
       # still needs libstdc++, and Electron dlopens libsecret for safeStorage.
