@@ -30,10 +30,9 @@ let
       src = lib.cleanSource ../.;
       inherit pnpmWorkspaces;
       # The license plugin otherwise downloads these during the sandboxed build.
-      postPatch = old.postPatch + ''
+      postPatch = ''
         mkdir -p .generated/third-party-licenses/spdx/v3.28.0
-        # Newer nixpkgs already copies these from the store as read-only files.
-        cp --remove-destination ${spdx}/json/details/*.json .generated/third-party-licenses/spdx/v3.28.0/
+        cp ${spdx}/json/details/*.json .generated/third-party-licenses/spdx/v3.28.0/
       '';
       pnpmDeps = fetchPnpmDeps {
         pnpm = pnpm_11;
@@ -43,9 +42,9 @@ let
         fetcherVersion = 4;
         hash =
           if desktop then
-            "sha256-5CDXuljdATMc7ze8SWEN9OYEuA4/VeD3jqUsOy9tjno="
+            "sha256-K7j5WuvXwTOWtK1o17e1Eh540BZtIm/8tvA8g1FHDnM="
           else
-            "sha256-fSn0ZFgGBr6MJkPkIXwxyEmLR21TgsCczCNOD3xj1v0=";
+            "sha256-0vhyycT1+vA+PtnMO4QYhRX6liKB48nP3TTF2LTyM14=";
       };
       # Upstream skips ELF patching in the vendored dependency tree. node-pty
       # still needs libstdc++, and Electron dlopens libsecret for safeStorage.
