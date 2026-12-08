@@ -2,14 +2,21 @@
   lib,
   t3code,
   fetchPnpmDeps,
-  pnpm_11,
+  pnpm_12,
   fetchFromGitHub,
-  nodejs,
+  nodejs_26,
   stdenv,
   libsecret,
   desktop ? true,
 }:
 let
+  # Upstream's lockfile needs pnpm 12.26; nixpkgs still ships 12.9.
+  pnpm = pnpm_12.override {
+    version = "12.26.0";
+    srcHash = "sha256-2tfLwn9otsByuIEozksOVV9f7jcPhIkVveMd6CfkQdc=";
+    cargoHash = "sha256-VIwECY9es+86zTHN6nI+E8AakBn+1aB1+U0jbcV2H88=";
+    cargoPatches = [ ];
+  };
   spdx = fetchFromGitHub {
     owner = "spdx";
     repo = "license-list-data";
@@ -29,22 +36,25 @@ let
       version = (lib.importJSON ../apps/server/package.json).version;
       src = lib.cleanSource ../.;
       inherit pnpmWorkspaces;
+      nativeBuildInputs = map (
+        p: if (p.pname or "") == "pnpm" then pnpm else p
+      ) old.nativeBuildInputs;
       # The license plugin otherwise downloads these during the sandboxed build.
       postPatch = ''
         mkdir -p .generated/third-party-licenses/spdx/v3.28.0
         cp ${spdx}/json/details/*.json .generated/third-party-licenses/spdx/v3.28.0/
       '';
       pnpmDeps = fetchPnpmDeps {
-        pnpm = pnpm_11;
+        inherit pnpm;
         pname = "t3code-deps";
         src = lib.cleanSource ../.;
         inherit pnpmWorkspaces;
         fetcherVersion = 4;
         hash =
           if desktop then
-            "sha256-K7j5WuvXwTOWtK1o17e1Eh540BZtIm/8tvA8g1FHDnM="
+            "sha256-x8MQU193jajSmx6WjkiFnVjX7JNHQsqX02DTTE8OJMc="
           else
-            "sha256-0vhyycT1+vA+PtnMO4QYhRX6liKB48nP3TTF2LTyM14=";
+            "sha256-P36xtbZu0FKqIhC/NsBiHp53Sw48f6s1IxejgLU0p5U=";
       };
       # Upstream skips ELF patching in the vendored dependency tree. node-pty
       # still needs libstdc++, and Electron dlopens libsecret for safeStorage.
@@ -84,7 +94,7 @@ let
         find "$out/libexec/t3code" -xtype l -delete
         # node-pty cannot chmod its helper in the immutable store at runtime.
         find "$out/libexec/t3code" -path '*/node-pty/prebuilds/darwin-*/spawn-helper' -exec chmod 755 {} +
-        makeWrapper ${lib.getExe nodejs} "$out/bin/t3" \
+        makeWrapper ${lib.getExe nodejs_26} "$out/bin/t3" \
           --add-flags "$out/libexec/t3code/apps/server/dist/bin.mjs"
         runHook postInstall
       '';
