@@ -7,16 +7,22 @@
   nodejs_26,
   stdenv,
   libsecret,
+  zstd,
   desktop ? true,
 }:
 let
   # Upstream's lockfile needs pnpm 12.26; nixpkgs still ships 12.9.
-  pnpm = pnpm_12.override {
-    version = "12.26.0";
-    srcHash = "sha256-2tfLwn9otsByuIEozksOVV9f7jcPhIkVveMd6CfkQdc=";
-    cargoHash = "sha256-VIwECY9es+86zTHN6nI+E8AakBn+1aB1+U0jbcV2H88=";
-    cargoPatches = [ ];
-  };
+  pnpm =
+    (pnpm_12.override {
+      version = "12.26.0";
+      srcHash = "sha256-2tfLwn9otsByuIEozksOVV9f7jcPhIkVveMd6CfkQdc=";
+      cargoHash = "sha256-VIwECY9es+86zTHN6nI+E8AakBn+1aB1+U0jbcV2H88=";
+      cargoPatches = [ ];
+    }).overrideAttrs
+      (old: {
+        # Newer nixpkgs links zstd-sys against the system library.
+        buildInputs = (old.buildInputs or [ ]) ++ [ zstd ];
+      });
   spdx = fetchFromGitHub {
     owner = "spdx";
     repo = "license-list-data";
@@ -36,9 +42,7 @@ let
       version = (lib.importJSON ../apps/server/package.json).version;
       src = lib.cleanSource ../.;
       inherit pnpmWorkspaces;
-      nativeBuildInputs = map (
-        p: if (p.pname or "") == "pnpm" then pnpm else p
-      ) old.nativeBuildInputs;
+      nativeBuildInputs = map (p: if (p.pname or "") == "pnpm" then pnpm else p) old.nativeBuildInputs;
       # The license plugin otherwise downloads these during the sandboxed build.
       postPatch = ''
         mkdir -p .generated/third-party-licenses/spdx/v3.28.0
