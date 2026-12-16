@@ -54,11 +54,23 @@ let
         src = lib.cleanSource ../.;
         inherit pnpmWorkspaces;
         fetcherVersion = 4;
+        # pnpm fetches platform-specific optional packages, so macOS has its
+        # own hashes.
         hash =
-          if desktop then
-            "sha256-SICmfUOZl9cy6rSMv9M8J1HrUl3DWFmGunbLy2EPUts="
-          else
-            "sha256-0/gYeYgKdSlQjjSxszcBIqGAmpptBWzswJ4aCM8VnOE=";
+          let
+            hashes =
+              if stdenv.hostPlatform.isDarwin then
+                {
+                  desktop = "sha256-FoJ3Aosx51ALI0pp40doV/5LZVEoNTwC3eVBjpmo15s=";
+                  cli = "sha256-5gt+rPePstpU8xF4EqvTPV3eguI6+wtpndiDzr7OQxQ=";
+                }
+              else
+                {
+                  desktop = "sha256-SICmfUOZl9cy6rSMv9M8J1HrUl3DWFmGunbLy2EPUts=";
+                  cli = "sha256-0/gYeYgKdSlQjjSxszcBIqGAmpptBWzswJ4aCM8VnOE=";
+                };
+          in
+          if desktop then hashes.desktop else hashes.cli;
       };
       # Upstream skips ELF patching in the vendored dependency tree. node-pty
       # still needs libstdc++, and Electron dlopens libsecret for safeStorage.
@@ -107,9 +119,17 @@ let
 in
 t3code.override {
   t3code-unwrapped = unwrapped;
-  t3code-resource-monitor = t3code.resourceMonitor.overrideAttrs {
-    inherit (unwrapped) src version;
-    sourceRoot = "source/native/resource-monitor";
-    cargoHash = "sha256-QartZALjE2BxgfKcV3CJjtG6oSNE/Vcbz2ESx1UrRbk=";
-  };
+  t3code-resource-monitor = t3code.resourceMonitor.overrideAttrs (
+    {
+      inherit (unwrapped) src version;
+      sourceRoot = "source/native/resource-monitor";
+      cargoHash = "sha256-QartZALjE2BxgfKcV3CJjtG6oSNE/Vcbz2ESx1UrRbk=";
+    }
+    // lib.optionalAttrs stdenv.hostPlatform.isDarwin {
+      # Compares against `ps`, which is not on PATH in the build environment.
+      checkFlags = [
+        "--skip=mac_process_identities::reports_the_same_process_group_and_start_second_as_ps"
+      ];
+    }
+  );
 }
