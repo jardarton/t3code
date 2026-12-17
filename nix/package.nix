@@ -111,6 +111,7 @@ let
         # node-pty cannot chmod its helper in the immutable store at runtime.
         find "$out/libexec/t3code" -path '*/node-pty/prebuilds/darwin-*/spawn-helper' -exec chmod 755 {} +
         makeWrapper ${lib.getExe nodejs_26} "$out/bin/t3" \
+          --prefix PATH : ${lib.makeBinPath [ nodejs_26 ]} \
           --add-flags "$out/libexec/t3code/apps/server/dist/bin.mjs"
         runHook postInstall
       '';
