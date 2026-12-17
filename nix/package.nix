@@ -74,8 +74,12 @@ let
       };
       # Upstream skips ELF patching in the vendored dependency tree. node-pty
       # still needs libstdc++, and Electron dlopens libsecret for safeStorage.
+      # Device support installs its helpers with npm, which must be on the server's PATH.
       postInstall =
         (old.postInstall or "")
+        + ''
+          wrapProgram "$out/bin/t3" --prefix PATH : ${lib.makeBinPath [ nodejs_26 ]}
+        ''
         + lib.optionalString stdenv.hostPlatform.isLinux ''
           wrapProgram "$out/bin/t3" \
             --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ stdenv.cc.cc.lib ]}
@@ -111,7 +115,6 @@ let
         # node-pty cannot chmod its helper in the immutable store at runtime.
         find "$out/libexec/t3code" -path '*/node-pty/prebuilds/darwin-*/spawn-helper' -exec chmod 755 {} +
         makeWrapper ${lib.getExe nodejs_26} "$out/bin/t3" \
-          --prefix PATH : ${lib.makeBinPath [ nodejs_26 ]} \
           --add-flags "$out/libexec/t3code/apps/server/dist/bin.mjs"
         runHook postInstall
       '';
