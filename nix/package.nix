@@ -22,6 +22,8 @@ let
       (old: {
         # Newer nixpkgs links zstd-sys against the system library.
         buildInputs = (old.buildInputs or [ ]) ++ [ zstd ];
+        # nixpkgs backports security fixes to 12.9; 12.26 already includes them.
+        patches = builtins.filter (p: !(lib.hasInfix "CVE-" (baseNameOf p))) (old.patches or [ ]);
       });
   spdx = fetchFromGitHub {
     owner = "spdx";
