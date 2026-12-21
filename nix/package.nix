@@ -68,8 +68,8 @@ let
                 }
               else
                 {
-                  desktop = "sha256-WWDwW/rusCKN5ymguzgqCKStyGlriomhd5ZuKm7QGGQ=";
-                  cli = "sha256-CsYRq76bMIhCLoU38ylQ2TdhQlgPjtQBnRid7jrFK6E=";
+                  desktop = "sha256-Rk2CkmQ7Ag9qJlFEPvmNelwH64DXk5xWbPbM69WVTdE=";
+                  cli = "sha256-V631x2kHOh1xyc5brNkMxPi47IRxJNXGVaGu0ldxvq0=";
                 };
           in
           if desktop then hashes.desktop else hashes.cli;
