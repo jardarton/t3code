@@ -63,8 +63,8 @@ let
             hashes =
               if stdenv.hostPlatform.isDarwin then
                 {
-                  desktop = "sha256-V0GCw901OjuHpIKTTgu8uZaB6EwW26CQFVS+ZmBo5ZE=";
-                  cli = "sha256-9Mn2hFnbE+fk72rCU60JxVWA4WxgZE/OatvfA2YKvIM=";
+                  desktop = "sha256-CemPfrXoRTT3rnPDFmUijMoHCcV/ZtNxpjh3Z51J++s=";
+                  cli = "sha256-vRV5bBQfCjq5QoJbdPrTuvoH/i5boBviIO+lbvMVubo=";
                 }
               else
                 {
