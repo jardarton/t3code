@@ -47,3 +47,22 @@ unlock the keyring manually using Seahorse before adding a server.
 
 The packaging lives in [flake.nix](flake.nix), [nix/package.nix](nix/package.nix),
 [nix/nixos-module.nix](nix/nixos-module.nix), and [flake.lock](flake.lock).
+
+## New projects use the configured folder
+
+- **New project** creates its folder in **Settings → Threads → Add project starts in**
+  (`addProjectBaseDirectory`). Upstream always uses `~/.t3/projects`, which
+  remains the fallback when the setting is empty, relative, or a filesystem root.
+- Clones started from a prompt link use the same folder.
+- The server resolves the folder and sends it as `newProjectsRoot`, so unmodified
+  clients show the right path. Changing the setting resends the config snapshot
+  to connected clients.
+- With a custom folder, a project's first thread follows the default workspace
+  mode. Upstream forces "local" for threadless projects directly inside the new
+  projects folder, which would also catch existing repositories in a folder such
+  as `~/repos`. This part runs in the client, so upstream clients keep forcing it.
+
+The changes live in
+[ManagedProjectFolders.ts](apps/server/src/project/ManagedProjectFolders.ts),
+[ws.ts](apps/server/src/ws.ts), and
+[projectSettings.ts](packages/shared/src/projectSettings.ts).

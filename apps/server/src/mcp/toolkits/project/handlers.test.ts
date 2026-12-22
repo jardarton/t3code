@@ -219,7 +219,7 @@ const clientLaunchHarness = (input: {
     Effect.map(ManagedProjectFolders.ManagedProjectFolders, (real) =>
       ManagedProjectFolders.ManagedProjectFolders.of({
         ...real,
-        namedProjectsRoot: "/projects",
+        namedProjectsRoot: () => "/projects",
         isScratchProject: (id) => Effect.succeed(input.isScratchProject?.(id) ?? false),
       }),
     ),

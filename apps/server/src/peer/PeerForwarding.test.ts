@@ -419,7 +419,7 @@ const layerNamedProjectsRoot = Layer.effect(
   Effect.map(ManagedProjectFolders.ManagedProjectFolders, (real) =>
     ManagedProjectFolders.ManagedProjectFolders.of({
       ...real,
-      namedProjectsRoot: "/projects",
+      namedProjectsRoot: () => "/projects",
     }),
   ),
 );

@@ -243,6 +243,19 @@ describe("resolveNewThreadEnvMode", () => {
       "worktree",
     );
     expect(resolveNewThreadEnvMode({ ...newProject, newProjectsRoot: undefined })).toBe("worktree");
+    const chosenFolder = resolveProjectSettings(
+      {
+        ...DEFAULT_SERVER_SETTINGS,
+        defaultThreadEnvMode: "worktree",
+        addProjectBaseDirectory: "/data/projects",
+      },
+      projectId,
+      null,
+      null,
+    );
+    expect(resolveNewThreadEnvMode({ ...newProject, projectSettings: chosenFolder })).toBe(
+      "worktree",
+    );
   });
 });
 

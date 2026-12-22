@@ -137,7 +137,7 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
           settledScratchRoot: Effect.succeedNone,
           isScratchProject: () => Effect.succeed(false),
           folderForThread: () => Effect.succeedNone,
-          namedProjectsRoot: "/projects",
+          namedProjectsRoot: () => "/projects",
         }),
       ),
     ),

@@ -96,6 +96,7 @@ const withScratch = <A, E>(
     | ManagedProjectFolders.ManagedProjectFolders
     | ProjectService.ProjectService
     | GitWorkflow.GitWorkflowService
+    | ServerSettings.ServerSettingsService
     | NodeServices.NodeServices
     | Scope.Scope
   >,
@@ -384,7 +385,11 @@ it.effect("starts a named project as a committed repository, and suffixes a take
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const root = path.resolve(baseDir, "projects");
-        assert.equal(folders.namedProjectsRoot, root);
+        const rootFor = (addProjectBaseDirectory: string) =>
+          folders.namedProjectsRoot({ addProjectBaseDirectory });
+        assert.equal(rootFor(""), root);
+        assert.equal(rootFor("~/repos/"), path.join(yield* HostProcess.HomeDirectory, "repos"));
+        assert.equal(rootFor("relative/repos"), root);
         const attributes = path.join(baseDir, "crlf.gitattributes");
         const crlfConfig = path.join(baseDir, "crlf.gitconfig");
         yield* fileSystem.writeFileString(attributes, "* text=auto eol=crlf\n");
@@ -420,6 +425,12 @@ it.effect("starts a named project as a committed repository, and suffixes a take
           "main",
         );
         assert.equal(yield* gitOutput(first.workspaceRoot, ["status", "--porcelain"]), "");
+
+        const settings = yield* ServerSettings.ServerSettingsService;
+        const chosenRoot = path.join(baseDir, "repos");
+        yield* settings.updateSettings({ addProjectBaseDirectory: chosenRoot });
+        const moved = yield* folders.createNamedProject({ name: "Pinball Stats" });
+        assert.equal(moved.workspaceRoot, path.join(chosenRoot, "pinball-stats"));
       }),
     ),
   ),

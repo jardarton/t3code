@@ -256,7 +256,9 @@ export function resolveNewThreadEnvMode(input: {
     input.projectHasThreads ||
     input.projectSettings.sources.defaultThreadEnvMode !== "environment" ||
     input.workspaceRoot === null ||
-    input.newProjectsRoot == null
+    input.newProjectsRoot == null ||
+    // A folder the user chose also holds existing repositories, so location no longer means new.
+    input.projectSettings.settings.addProjectBaseDirectory !== ""
   ) {
     return configured;
   }

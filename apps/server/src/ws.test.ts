@@ -490,7 +490,7 @@ const makeLayerConfigSources = () => {
     overrideService(ManagedProjectFolders.ManagedProjectFolders, {
       scratchRoot: Effect.succeedNone,
       settledScratchRoot: Effect.succeedNone,
-      namedProjectsRoot: process.cwd(),
+      namedProjectsRoot: () => process.cwd(),
     }),
   ).pipe(Layer.provideMerge(platform));
 };
@@ -2015,7 +2015,7 @@ it.effect.each([
 );
 
 it.effect(
-  "subscribeServerConfig with discoveryDeltas emits compact discoveryUpdated events and delivers late scratch-root recovery",
+  "subscribeServerConfig with discoveryDeltas emits compact discoveryUpdated events and delivers late scratch-root recovery and a changed new projects folder",
   () =>
     Effect.gen(function* () {
       const finishEditors = yield* Deferred.make<void>();
@@ -2058,7 +2058,7 @@ it.effect(
           settledScratchRoot: Deferred.await(finishScratch).pipe(
             Effect.as(Option.some("/t3/scratch")),
           ),
-          namedProjectsRoot: process.cwd(),
+          namedProjectsRoot: (settings) => settings.addProjectBaseDirectory || process.cwd(),
         }),
       );
       const server = yield* RpcServer.makeNoSerialization(
@@ -2132,6 +2132,13 @@ it.effect(
       const recovered = yield* Queue.take(responses);
       if (recovered.type !== "snapshot") return yield* Effect.die("Expected a config snapshot");
       assert.equal(recovered.config.scratchWorkspaceRoot, "/t3/scratch");
+      yield* acknowledge;
+
+      const settings = yield* ServerSettings.ServerSettingsService;
+      yield* settings.updateSettings({ addProjectBaseDirectory: "/repos" });
+      const moved = yield* Queue.take(responses);
+      if (moved.type !== "snapshot") return yield* Effect.die("Expected a config snapshot");
+      assert.equal(moved.config.newProjectsRoot, "/repos");
       yield* acknowledge;
 
       yield* server.write(0, { _tag: "Interrupt", requestId, interruptors: [] });
