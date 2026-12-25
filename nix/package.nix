@@ -63,13 +63,13 @@ let
             hashes =
               if stdenv.hostPlatform.isDarwin then
                 {
-                  desktop = "sha256-CemPfrXoRTT3rnPDFmUijMoHCcV/ZtNxpjh3Z51J++s=";
-                  cli = "sha256-vRV5bBQfCjq5QoJbdPrTuvoH/i5boBviIO+lbvMVubo=";
+                  desktop = "sha256-c4FSqWrAOku0cAWlbrVm00hrVXQ+6Q7Trm58p2LQ1zA=";
+                  cli = "sha256-7EFfD+YZyivrfndrhj5TyNw81T3U2hz8Zgo8zHOq+aI=";
                 }
               else
                 {
-                  desktop = "sha256-Rk2CkmQ7Ag9qJlFEPvmNelwH64DXk5xWbPbM69WVTdE=";
-                  cli = "sha256-V631x2kHOh1xyc5brNkMxPi47IRxJNXGVaGu0ldxvq0=";
+                  desktop = "sha256-/oqwhr8w63TnI9BLjlqciOVS65rctqYEwFdzt4gqI84=";
+                  cli = "sha256-QRWXsyUAgyi6I6joLm2axqxMuyy9zR1gXyNOfXQf4Xg=";
                 };
           in
           if desktop then hashes.desktop else hashes.cli;
