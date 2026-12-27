@@ -230,6 +230,8 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
           "--no-first-run",
           "--no-default-browser-check",
           "--disable-gpu",
+          // Keep software WebGL working without Chrome's deprecation warning.
+          "--enable-unsafe-swiftshader",
           "--hide-scrollbars",
           "--mute-audio",
           "--block-new-web-contents",
