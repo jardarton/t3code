@@ -218,20 +218,21 @@ function DirectNotificationsScreen() {
   const preferences = useAtomValue(mobilePreferencesAtom);
   const save = useAtomCommand(saveMobilePreferences);
   const [busy, setBusy] = useState(false);
-  const toggle = async (enabled: boolean) => {
+  const updatePermission = async (enabled: boolean) => {
     if (!enabled) return Linking.openSettings();
+    const result = await runtime.runPromiseExit(requestAgentNotificationPermission);
+    if (Exit.isFailure(result)) return Dialog.alert(gt`Notifications unavailable`);
+    if (result.value.type !== "granted") return Linking.openSettings();
+    setStatus("enabled");
+    await directPush.refresh();
+    if (!appAtomRegistry.get(directPush.ready))
+      Dialog.alert(gt`Couldn't finish enabling notifications`);
+  };
+  const toggle = (enabled: boolean) => {
     setBusy(true);
-    try {
-      const result = await runtime.runPromiseExit(requestAgentNotificationPermission);
-      if (Exit.isFailure(result)) return Dialog.alert(gt`Notifications unavailable`);
-      if (result.value.type !== "granted") return Linking.openSettings();
-      setStatus("enabled");
-      await directPush.refresh();
-      if (!appAtomRegistry.get(directPush.ready))
-        Dialog.alert(gt`Couldn't finish enabling notifications`);
-    } finally {
-      setBusy(false);
-    }
+    void updatePermission(enabled)
+      .catch(() => Dialog.alert(gt`Notifications unavailable`))
+      .finally(() => setBusy(false));
   };
   return (
     <SettingsScreen title={gt`Notifications`}>
@@ -243,7 +244,7 @@ function DirectNotificationsScreen() {
             disabled={!available || busy || status === "checking"}
             subtitle={available ? undefined : gt`Notifications unavailable`}
             value={status === "enabled" && ready}
-            onValueChange={(value) => void toggle(value)}
+            onValueChange={toggle}
           />
           <SettingsSwitchRow
             icon="person.badge.clock"
