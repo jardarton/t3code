@@ -66,3 +66,50 @@ The changes live in
 [ManagedProjectFolders.ts](apps/server/src/project/ManagedProjectFolders.ts),
 [ws.ts](apps/server/src/ws.ts), and
 [projectSettings.ts](packages/shared/src/projectSettings.ts).
+
+## Direct iPhone notifications
+
+Each paired server sends ordinary alerts directly to Apple over outbound HTTPS
+(HTTP/2). No T3 Connect, Clerk login, public callback or separate relay is needed.
+The App Store binary cannot use this path. It requires a custom signed iOS app.
+
+1. Use a paid Apple Developer team. Register a unique app ID with Push Notifications,
+   the `.widgets` and `.sharing` extension IDs and `group.<bundle-id>` App Group.
+   Create an APNs signing key for the target environment. Keep its `.p8` file only
+   on trusted servers, readable by the service user, outside Git and the Nix store.
+2. Update the fork package on **each** host and restart its T3 server with these
+   environment variables (examples; omitting the bundle ID disables direct push):
+
+   ```sh
+   T3CODE_APNS_BUNDLE_ID=org.example.t3fork
+   T3CODE_APNS_ENVIRONMENT=sandbox
+   T3CODE_APNS_TEAM_ID=YOURTEAMID
+   T3CODE_APNS_KEY_ID=YOURKEYID
+   T3CODE_APNS_KEY_FILE=/run/secrets/t3-apns.p8
+   ```
+
+3. On the Mac, set `T3CODE_IOS_BUNDLE_ID` and `T3CODE_IOS_TEAM_ID` to the same
+   bundle and team IDs, plus `T3CODE_APNS_ENVIRONMENT`. Leave Personal Team mode
+   off. Regenerate the native project in `apps/mobile`, sign all targets and install
+   on the iPhone. Match the **signed** `aps-environment`: development uses `sandbox`,
+   distribution (including TestFlight) uses `production`, regardless of JS variant.
+   Custom builds disable upstream OTA updates. For Nitro, change the iOS targets'
+   bundle IDs, team, App Group and entitlements in Xcode; non-stock iOS bundle IDs
+   select direct registration there.
+4. Pair with each host and enable **Settings → Notifications → Device Notifications**.
+   The app shares its APNs token with enabled, authorized servers advertising the
+   matching bundle ID. Test by locking the phone and finishing a turn on each host;
+   tapping the alert should open the originating thread. Disable notifications in
+   iOS and reopen the app to unregister, or revoke that session on the server.
+
+Alerts cover approvals, questions, failures and optionally completed turns, not
+Live Activities. Delivery is best effort without offline queuing. The switch shows
+registration with at least one server, not proof of Apple delivery.
+
+Rebase points: [DirectPush.ts](apps/server/src/relay/DirectPush.ts) subscribes to
+MilestoneHub and checks session access in SQLite. Preserve its [server layer](apps/server/src/server.ts),
+[WS handler](apps/server/src/ws.ts), `serverRegisterDirectPush` contract and scope mappings,
+the [shared coordinator](packages/client-runtime/src/state/directPush.ts),
+[Expo signing config](apps/mobile/app.config.ts), and the startup, settings and
+relay guards in [mobile](apps/mobile/src/features/agent-awareness/directPush.ts)
+and [Nitro](apps/mobile-nitro/src/features/notifications/directPush.ts).

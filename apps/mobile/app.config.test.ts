@@ -6,11 +6,31 @@ import assetLinks from "../web/public/.well-known/assetlinks.json";
 
 // Keep config parsing independent of local env files and build credentials.
 vi.mock("../../scripts/lib/public-config.ts", () => ({
-  loadRepoEnv: () => ({ APP_VARIANT: process.env.APP_VARIANT }),
+  loadRepoEnv: () => ({ APP_VARIANT: process.env.APP_VARIANT, ...directConfig }),
 }));
 
+const directConfig = vi.hoisted(() => ({}) as Record<string, string>);
+
 afterEach(() => {
+  for (const key of Object.keys(directConfig)) delete directConfig[key];
   vi.unstubAllEnvs();
+});
+
+it("requires a signing team and isolates custom push builds from upstream updates", async () => {
+  directConfig.T3CODE_IOS_BUNDLE_ID = "org.example.fork";
+  vi.stubEnv("T3CODE_IOS_BUNDLE_ID", directConfig.T3CODE_IOS_BUNDLE_ID);
+  await expect(loadConfig("production")).rejects.toThrow("T3CODE_IOS_TEAM_ID");
+  directConfig.T3CODE_IOS_TEAM_ID = "EXAMPLE123";
+  vi.stubEnv("T3CODE_IOS_TEAM_ID", directConfig.T3CODE_IOS_TEAM_ID);
+  const config = await loadConfig("production");
+  expect(config.ios?.bundleIdentifier).toBe("org.example.fork");
+  expect(config.ios?.appleTeamId).toBe("EXAMPLE123");
+  expect(config.extra?.directPush).toBe(true);
+  expect(config.updates?.enabled).toBe(false);
+  expect(config.plugins).toContainEqual([
+    "expo-notifications",
+    expect.objectContaining({ mode: "development" }),
+  ]);
 });
 
 async function loadConfig(variant: string | undefined) {

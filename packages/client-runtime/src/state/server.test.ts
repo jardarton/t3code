@@ -1,4 +1,6 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import * as Atom from "effect/reactivity/Atom";
+import { createDirectPush } from "./directPush.ts";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerConfig, ServerConfigStreamEvent } from "@t3tools/contracts/server";
 import { UsageDay, type UsageSummary } from "@t3tools/contracts/usage";
@@ -45,6 +47,59 @@ const CONFIG = {
   settings: {},
   environment: { capabilities: { environmentThemes: true } },
 } as unknown as ServerConfig;
+
+it("registers and clears native tokens only on authorized matching servers", async () => {
+  const registry = AtomRegistry.make();
+  const calls: unknown[] = [];
+  const ids = ["first", "second", "other", "denied"].map((name) => EnvironmentId.make(name));
+  const allowed = Atom.make(true);
+  const denied = Atom.make(false);
+  const session = Atom.make({ authenticated: true, sessionId: AuthSessionId.make("phone") });
+  let token: string | null = "original";
+  const push = createDirectPush({
+    registry,
+    bundleId: "org.example.fork",
+    onlyWhenNeeded: Atom.make(false),
+    configs: Atom.make(
+      new Map(
+        ids.map((id) => [
+          id,
+          { ...CONFIG, directPushBundleId: id === "other" ? "other" : "org.example.fork" },
+        ]),
+      ),
+    ),
+    session: () => session,
+    command: {
+      label: "register",
+      permissionAtom: (id) => (id === "denied" ? denied : allowed),
+      run: (_, { environmentId, input }) =>
+        Effect.sync(() => {
+          calls.push([environmentId, input.token]);
+          return true;
+        }),
+    },
+    readToken: async (observed) => observed ?? token,
+  });
+  const stop = push.start();
+  try {
+    await push.refresh();
+    expect(registry.get(push.ready)).toBe(true);
+    push.rotate("rotated");
+    await push.refresh();
+    token = null;
+    await push.refresh();
+    expect(registry.get(push.ready)).toBe(false);
+    expect(calls).toEqual(
+      ["original", "rotated", null].flatMap((value) => [
+        ["first", value],
+        ["second", value],
+      ]),
+    );
+  } finally {
+    stop();
+    registry.dispose();
+  }
+});
 
 const snapshotEvent = (config: ServerConfig): ServerConfigStreamEvent => ({
   version: 1,

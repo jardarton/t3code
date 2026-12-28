@@ -31,6 +31,8 @@ import {
 } from "../notifications/pushRegistration.ts";
 import { ActionRow, Note, SettingsPage, ToggleRow } from "./controls.tsx";
 import { openAccount } from "./T3ConnectProfilePage.tsx";
+import { directPush } from "../notifications/directPush.ts";
+import { directBundleId } from "../notifications/pushRegistration.ts";
 
 async function alertOpenSettings(title: string, message: string): Promise<void> {
   const buttons = [
@@ -57,6 +59,8 @@ export function NotificationsScreen() {
   const account = useAtomValue(cloudAccountAtom);
   const accountLoaded = useAtomValue(cloudAccountLoadedAtom);
   const registration = useAtomValue(pushRegistrationAtom);
+  const directReady = useAtomValue(directPush.ready);
+  const directAvailable = useAtomValue(directPush.available);
   const preferences = useAtomValue(preferencesAtom);
   const preferencesLoaded = useAtomValue(preferencesLoadedAtom);
   const catalog = useAtomValue(environmentCatalog.catalogValueAtom);
@@ -99,7 +103,7 @@ export function NotificationsScreen() {
   };
 
   const enableNotifications = async () => {
-    if (!isSignedIn) {
+    if (!isSignedIn && !directBundleId) {
       const choice = await showAlert(
         mNow(msg`Sign in to ${{ product: "T3 Connect" }}`),
         mNow(
@@ -128,6 +132,7 @@ export function NotificationsScreen() {
       return;
     }
     setPermission(next);
+    if (directBundleId) return directPush.refresh();
     if (next === "denied") {
       void showAlert(
         mNow(msg("Notifications disabled")),
@@ -162,7 +167,7 @@ export function NotificationsScreen() {
     try {
       // The switch reads memory, so the relay follows it even if the file write fails.
       await savePreferences({ notificationsOnlyWhenNeeded }).catch(() => undefined);
-      if (!(await refreshPushRegistration())) {
+      if (!directBundleId && !(await refreshPushRegistration())) {
         void showAlert(
           mNow(msg("Couldn't update notifications")),
           mNow(
@@ -272,7 +277,9 @@ export function NotificationsScreen() {
     }
   };
 
-  const notificationsReady = registration.status === "registered" && registration.withPushToken;
+  const notificationsReady = directBundleId
+    ? directReady
+    : registration.status === "registered" && registration.withPushToken;
   const deviceRegistered = registration.status === "registered";
   const liveActivityTitle = isAndroid
     ? supportsAndroidLiveUpdateSettings
@@ -294,11 +301,19 @@ export function NotificationsScreen() {
       <GroupedSection title={m(msg("Agent activity"))}>
         <ToggleRow
           title={m(msg("Device Notifications"))}
-          description={m(
-            msg("Approvals, questions and finished work, from every environment on your account"),
-          )}
+          description={
+            directBundleId
+              ? directAvailable
+                ? ""
+                : m(msg("Notifications unavailable"))
+              : m(
+                  msg(
+                    "Approvals, questions and finished work, from every environment on your account",
+                  ),
+                )
+          }
           value={permission === "checking" ? null : permission === "granted" && notificationsReady}
-          disabled={!accountLoaded || requesting}
+          disabled={(directBundleId ? !directAvailable : !accountLoaded) || requesting}
           onChange={onNotificationsChange}
         />
         <ToggleRow
@@ -308,15 +323,18 @@ export function NotificationsScreen() {
           disabled={savingOnlyWhenNeeded}
           onChange={(value) => void onOnlyWhenNeededChange(value)}
         />
-        <ToggleRow
-          title={liveActivityTitle}
-          description={liveActivityDescription}
-          value={liveActivityChecked}
-          disabled={!accountLoaded || !preferencesLoaded || liveActivityUpdating}
-          onChange={(value) => void onLiveActivitiesChange(value)}
-        />
+        {!directBundleId && (
+          <ToggleRow
+            title={liveActivityTitle}
+            description={liveActivityDescription}
+            value={liveActivityChecked}
+            disabled={!accountLoaded || !preferencesLoaded || liveActivityUpdating}
+            onChange={(value) => void onLiveActivitiesChange(value)}
+          />
+        )}
         {/* The switch reads off until this device registers, so it cannot turn a saved preference off. */}
-        {(!isSignedIn || !deviceRegistered) &&
+        {!directBundleId &&
+        (!isSignedIn || !deviceRegistered) &&
         accountLoaded &&
         preferencesLoaded &&
         preferences.liveActivitiesEnabled ? (
@@ -344,7 +362,7 @@ export function NotificationsScreen() {
           />
         ) : null}
       </GroupedSection>
-      {!isSignedIn && accountLoaded ? (
+      {!directBundleId && !isSignedIn && accountLoaded ? (
         <Note>
           {m(msg`Sign in to ${{ product: "T3 Connect" }} to receive notifications on this device.`)}
         </Note>

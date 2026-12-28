@@ -175,6 +175,7 @@ function mergeAgentAwarenessRegistrationPreferences(
 }
 
 function readRelayConfig(): { readonly url: string } | null {
+  if (Platform.OS === "ios" && Constants.expoConfig?.extra?.directPush === true) return null;
   const relayUrl = resolveCloudPublicConfig().relay.url;
   if (!relayUrl) {
     return null;

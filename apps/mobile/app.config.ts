@@ -112,11 +112,24 @@ function resolveAppVariant(value: string | undefined): AppVariant {
 }
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
+const directBundleId = repoEnv.T3CODE_IOS_BUNDLE_ID?.trim();
+const directTeamId = repoEnv.T3CODE_IOS_TEAM_ID?.trim();
+if (
+  directBundleId &&
+  (isIosPersonalTeamBuild ||
+    !IOS_BUNDLE_IDENTIFIER_PATTERN.test(directBundleId) ||
+    !directTeamId ||
+    !/^[A-Z0-9]{10}$/.test(directTeamId))
+) {
+  throw new Error(
+    "Direct push requires a custom T3CODE_IOS_BUNDLE_ID and paid T3CODE_IOS_TEAM_ID.",
+  );
+}
 // Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.
 const HOSTED_APP_HOST = "app.t3.codes";
 const iosBundleIdentifier = isIosPersonalTeamBuild
   ? personalTeamBundleIdentifier!
-  : variant.iosBundleIdentifier;
+  : directBundleId || variant.iosBundleIdentifier;
 
 const dmSansFonts = {
   regular: "@expo-google-fonts/dm-sans/400Regular/DMSans_400Regular.ttf",
@@ -250,7 +263,7 @@ const config: ExpoConfig = {
   icon: variant.assets.appIcon,
   userInterfaceStyle: "automatic",
   updates: {
-    enabled: repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
+    enabled: !directBundleId && repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
     url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",
     checkAutomatically: "ON_LOAD",
     fallbackToCacheTimeout: 0,
@@ -261,12 +274,14 @@ const config: ExpoConfig = {
     requireFullScreen: process.env.T3_SHOWCASE_CAPTURE_BUILD === "1",
     bundleIdentifier: iosBundleIdentifier,
     // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
-    appleTeamId: "ARK85ZXQ4Z",
-    associatedDomains: [
-      `applinks:${variant.relyingParty}`,
-      `webcredentials:${variant.relyingParty}`,
-      `applinks:${HOSTED_APP_HOST}`,
-    ],
+    appleTeamId: directBundleId ? directTeamId! : "ARK85ZXQ4Z",
+    associatedDomains: directBundleId
+      ? []
+      : [
+          `applinks:${variant.relyingParty}`,
+          `webcredentials:${variant.relyingParty}`,
+          `applinks:${HOSTED_APP_HOST}`,
+        ],
     entitlements: {
       "keychain-access-groups": [`$(AppIdentifierPrefix)${iosBundleIdentifier}`],
     },
@@ -386,11 +401,20 @@ const config: ExpoConfig = {
       {
         icon: variant.assets.androidNotificationIcon,
         color: variant.assets.androidNotificationColor,
-        mode: APP_VARIANT === "development" ? "development" : "production",
+        mode: directBundleId
+          ? repoEnv.T3CODE_APNS_ENVIRONMENT === "production"
+            ? "production"
+            : "development"
+          : APP_VARIANT === "development"
+            ? "development"
+            : "production",
       },
     ],
     // Gate Clerk here: withoutIosPersonalTeamCapabilities runs too early to strip its entitlement.
-    ["@clerk/expo", { theme: "./clerk-theme.json", appleSignIn: !isIosPersonalTeamBuild }],
+    [
+      "@clerk/expo",
+      { theme: "./clerk-theme.json", appleSignIn: !isIosPersonalTeamBuild && !directBundleId },
+    ],
     "expo-web-browser",
     [
       "expo-quick-actions",
@@ -495,6 +519,7 @@ const config: ExpoConfig = {
   extra: {
     appVariant: APP_VARIANT,
     iosPersonalTeamBuild: isIosPersonalTeamBuild,
+    ...(directBundleId ? { directPush: true } : {}),
     relay: {
       url: repoEnv.T3CODE_RELAY_URL ?? null,
     },

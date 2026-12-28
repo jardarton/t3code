@@ -39,6 +39,7 @@ import {
   setLiveActivityUpdatesEnabled,
 } from "../agent-awareness/liveActivityPreferences";
 import { requestAgentNotificationPermission } from "../agent-awareness/notificationPermissions";
+import { directBundleId, directPush } from "../agent-awareness/directPush";
 import {
   agentAwarenessNotificationsReady,
   getAgentAwarenessRegistrationStatus,
@@ -189,6 +190,7 @@ function useNotificationsReady(): boolean {
 
 export function SettingsNotificationsRouteScreen() {
   const gt = useGT();
+  if (directBundleId) return <DirectNotificationsScreen />;
   if (!hasCloudPublicConfig()) {
     return (
       <SettingsScreen title={gt`Notifications`}>
@@ -205,6 +207,61 @@ export function SettingsNotificationsRouteScreen() {
   }
 
   return <ConfiguredSettingsNotificationsRouteScreen />;
+}
+
+function DirectNotificationsScreen() {
+  const gt = useGT();
+  const available = useAtomValue(directPush.available);
+  const ready = useAtomValue(directPush.ready);
+  const status = useAtomValue(notificationStatusAtom);
+  const setStatus = useAtomSet(notificationStatusAtom);
+  const preferences = useAtomValue(mobilePreferencesAtom);
+  const save = useAtomCommand(saveMobilePreferences);
+  const [busy, setBusy] = useState(false);
+  const toggle = async (enabled: boolean) => {
+    if (!enabled) return Linking.openSettings();
+    setBusy(true);
+    try {
+      const result = await runtime.runPromiseExit(requestAgentNotificationPermission);
+      if (Exit.isFailure(result)) return Dialog.alert(gt`Notifications unavailable`);
+      if (result.value.type !== "granted") return Linking.openSettings();
+      setStatus("enabled");
+      await directPush.refresh();
+      if (!appAtomRegistry.get(directPush.ready))
+        Dialog.alert(gt`Couldn't finish enabling notifications`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <SettingsScreen title={gt`Notifications`}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="px-5 pt-4">
+        <SettingsSection title={gt`Agent activity`}>
+          <SettingsSwitchRow
+            icon="bell.badge"
+            label={gt`Device Notifications`}
+            disabled={!available || busy || status === "checking"}
+            subtitle={available ? undefined : gt`Notifications unavailable`}
+            value={status === "enabled" && ready}
+            onValueChange={(value) => void toggle(value)}
+          />
+          <SettingsSwitchRow
+            icon="person.badge.clock"
+            label={gt`Only when a thread needs you`}
+            subtitle={gt`Approvals, questions and failures. Finished turns stay quiet.`}
+            disabled={!AsyncResult.isSuccess(preferences)}
+            value={
+              AsyncResult.isSuccess(preferences) &&
+              preferences.value.notificationsOnlyWhenNeeded === true
+            }
+            onValueChange={(notificationsOnlyWhenNeeded) =>
+              void save({ notificationsOnlyWhenNeeded })
+            }
+          />
+        </SettingsSection>
+      </ScrollView>
+    </SettingsScreen>
+  );
 }
 
 function ConfiguredSettingsNotificationsRouteScreen() {

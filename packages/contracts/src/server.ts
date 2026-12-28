@@ -1213,7 +1213,14 @@ export const ServerUpdateRefusal = Schema.Struct({
 });
 export type ServerUpdateRefusal = typeof ServerUpdateRefusal.Type;
 
+export const DirectPushRegistration = Schema.Struct({
+  token: Schema.NullOr(Schema.String.check(Schema.isPattern(/^(?:[a-fA-F0-9]{2}){16,128}$/))),
+  onlyWhenNeeded: Schema.Boolean,
+});
+export type DirectPushRegistration = typeof DirectPushRegistration.Type;
+
 export const ServerConfig = Schema.Struct({
+  directPushBundleId: Schema.optionalKey(TrimmedNonEmptyString),
   environment: ExecutionEnvironmentDescriptor,
   auth: ServerAuthDescriptor,
   cwd: TrimmedNonEmptyString,

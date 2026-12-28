@@ -64,6 +64,7 @@ import { appAtomRegistry } from "./state/registry.ts";
 import { workspaceConnections } from "./state/threadList.ts";
 import { installMovedThreadDrafts } from "./state/threadRun.ts";
 import { onAppStateChange } from "./platform/deviceSignals.ts";
+import { directPush } from "./features/notifications/directPush.ts";
 import { flushComposerDrafts } from "./state/composerDrafts.ts";
 import { useAppearanceTypography } from "./ui/fonts.ts";
 import { buildAndroidChromeConfigJson, useTheme } from "./ui/theme.ts";
@@ -172,11 +173,13 @@ export function App() {
   // Restore unsent threads once navigation mounts.
   useEffect(() => {
     installAppLinks();
+    const stopPush = directPush.start();
     void restoreUnsentNewChats();
     // iOS can suspend the app before a debounced draft save runs.
     const stopDraftFlush = onAppStateChange((state) => {
       if (state === "active") void restoreUnsentNewChats();
       else void flushComposerDrafts();
+      if (state === "active") void directPush.refresh();
     });
     const stopShortcuts = installAppShortcuts();
     const stopIntents = installAppIntents();
@@ -191,6 +194,7 @@ export function App() {
       stopIdleThreadPages();
       stopStoreUpdateChecks();
       stopDraftFlush();
+      stopPush();
       stopAgentRowLayout();
       stopShortcuts();
       stopIntents();

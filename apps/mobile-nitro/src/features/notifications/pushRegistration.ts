@@ -109,7 +109,7 @@ function setState(next: PushRegistrationState): void {
   appAtomRegistry.set(pushRegistrationAtom, next);
 }
 
-function readPushToken(): Promise<string | null> {
+export function readPushToken(): Promise<string | null> {
   return new Promise((resolve) => {
     const timer = setTimeout(() => resolve(lastPushToken), PUSH_TOKEN_WAIT_MS);
     t3Platform()
@@ -452,6 +452,7 @@ export function armLiveActivityForLocalWork(input: {
  * rejected the last attempt.
  */
 export function refreshPushRegistration(): Promise<boolean> {
+  if (directBundleId) return Promise.resolve(false);
   if (running !== null) {
     rerun = true;
     return running;
@@ -569,6 +570,12 @@ function toPermission(value: string): NotificationPermission {
 export async function readNotificationPermission(): Promise<NotificationPermission> {
   return toPermission(await t3Platform().getNotificationPermission());
 }
+
+const iosBundle = Platform.OS === "ios" ? t3Platform().getAppBuild().bundleId : undefined;
+export const directBundleId =
+  iosBundle && !["com.t3tools.nitrotrial", "com.t3tools.nitrotrial.dev"].includes(iosBundle)
+    ? iosBundle
+    : undefined;
 
 /** Asks for notification access when undetermined, and registers the token once granted. */
 export async function requestNotificationPermission(): Promise<NotificationPermission> {
