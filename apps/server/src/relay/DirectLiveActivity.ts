@@ -23,8 +23,9 @@ import { ProjectService } from "../project/ProjectService.ts";
 import { forkParked } from "../serverActivation.ts";
 import { DirectPush } from "./DirectPush.ts";
 
-const STALE_SECONDS = 10 * 60;
-const HEARTBEAT = "4 minutes";
+// iOS may hold updates for a locked phone, so upstream's 10 minutes reads "Out of date" too often.
+const STALE_SECONDS = 60 * 60;
+const HEARTBEAT = "10 minutes";
 const DISMISS_SECONDS = 5 * 60;
 const FINISHED_FOR_MS = 15 * 60 * 1000;
 // The app starts the card as it sends the message, before the run exists here.

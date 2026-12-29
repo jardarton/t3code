@@ -144,7 +144,8 @@ and [Nitro](apps/mobile-nitro/src/features/notifications/directPush.ts).
   since no relay merges them. It uses upstream's `AgentActivity` view.
 - iOS lets only an open app start a card: it starts when a message is sent, or when the
   app opens while something is working. The server then updates it, sends it again every
-  4 minutes so it does not go stale, and ends it when nothing is working.
+  10 minutes, and ends it when nothing is working. It reads "Out of date" after an hour
+  without an update.
 - Thread and project titles pass through Apple, as they do with T3 Connect.
 - **Settings → Notifications → Live Activity Updates** turns it off. The Agent Activity
   home screen widget and Nitro are not covered.

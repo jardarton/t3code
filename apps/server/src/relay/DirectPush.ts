@@ -183,7 +183,8 @@ const makeSender = Effect.fn("DirectPush.makeSender")(function* (
                   "apns-topic": activityPriority ? `${bundleId}.push-type.liveactivity` : bundleId,
                   "apns-push-type": activityPriority ? "liveactivity" : "alert",
                   "apns-priority": activityPriority ?? "10",
-                  "apns-expiration": "0",
+                  // A sleeping phone gets a held card update later; an old alert is noise.
+                  ...(activityPriority ? {} : { "apns-expiration": "0" }),
                 },
                 { signal },
               );

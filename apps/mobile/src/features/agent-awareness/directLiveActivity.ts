@@ -17,7 +17,7 @@ import {
 } from "./agentLiveActivity";
 import { directBundleId, directPush } from "./directPush";
 
-const STALE_AFTER_MS = 10 * 60_000;
+const STALE_AFTER_MS = 60 * 60_000;
 const RETRY_MS = 5_000;
 
 /** One card per server: each updates its own, and no relay merges them. */
@@ -70,6 +70,17 @@ async function registerCard(environmentId: EnvironmentId) {
   return token ? sync(environmentId, { token }) : null;
 }
 
+/** A server that does not answer cannot update the card, which would only go stale. */
+async function registerNewCard(environmentId: EnvironmentId) {
+  const card = cards.get(environmentId);
+  const answer = await registerCard(environmentId);
+  if (answer === undefined && card) {
+    cards.delete(environmentId);
+    await card.end("immediate");
+  }
+  return answer;
+}
+
 async function refresh() {
   const environments = [...appAtomRegistry.get(directPush.targets).keys()];
   const on = enabled();
@@ -91,7 +102,7 @@ async function refresh() {
       const state = await sync(environmentId, {});
       if (!state || state.activeCount === 0 || AppState.currentState !== "active") return state;
       startCard(environmentId, state);
-      return registerCard(environmentId);
+      return registerNewCard(environmentId);
     }),
   );
   if (answers.includes(undefined)) setTimeout(() => enqueue(refresh), RETRY_MS);
@@ -129,7 +140,7 @@ export function armDirectLiveActivity(input: {
         },
       ],
     });
-    await registerCard(input.environmentId);
+    await registerNewCard(input.environmentId);
   });
 }
 
