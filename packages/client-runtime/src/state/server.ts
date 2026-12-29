@@ -2372,6 +2372,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:register-direct-push",
       tag: WS_METHODS.serverRegisterDirectPush,
     }),
+    syncLiveActivity: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:sync-live-activity",
+      tag: WS_METHODS.serverSyncLiveActivity,
+    }),
     retryResourceTelemetry: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:retry-resource-telemetry",
       tag: WS_METHODS.serverRetryResourceTelemetry,

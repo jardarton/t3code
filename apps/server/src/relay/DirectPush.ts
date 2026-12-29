@@ -22,6 +22,13 @@ export class DirectPush extends Context.Service<
   DirectPush,
   {
     readonly bundleId?: string;
+    readonly topic?: string;
+    /** Sends to a Live Activity's own token and returns the APNs status. */
+    readonly sendActivity?: (
+      token: string,
+      payload: string,
+      priority: "5" | "10",
+    ) => Effect.Effect<number, unknown>;
     readonly register: (
       sessionId: AuthSessionId,
       input: DirectPushRegistration,
@@ -81,9 +88,14 @@ export const makeRegistry = Effect.fn("DirectPush.makeRegistry")(function* (topi
       AND session.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')
       AND EXISTS (SELECT 1 FROM json_each(session.scopes) WHERE value = ${AuthOrchestrationReadScope})
       AND (device.only_when_needed = 0 OR ${Number(completed)} = 0)`;
+    if (devices.length === 0) return;
+    const [thread] = yield* sql<{ title: string | null }>`
+      SELECT json_extract(payload_json, '$.title') AS title
+      FROM orchestration_v2_projection_threads WHERE thread_id = ${event.threadId}`;
+    const title = thread?.title?.trim().slice(0, 120) || "Trådvesenet";
     const payload = yield* encodeJson({
       aps: {
-        alert: { title: "T3 Code", body },
+        alert: { title, body },
         sound: "default",
         "thread-id": `${environmentId}/${event.threadId}`,
       },
@@ -151,7 +163,7 @@ const makeSender = Effect.fn("DirectPush.makeSender")(function* (
       return jwt;
     }),
   );
-  return (token: string, payload: string) =>
+  return (token: string, payload: string, activityPriority?: "5" | "10") =>
     authorization.pipe(
       Effect.flatMap((jwt) =>
         Effect.tryPromise({
@@ -168,9 +180,9 @@ const makeSender = Effect.fn("DirectPush.makeSender")(function* (
                   ":method": "POST",
                   ":path": `/3/device/${token}`,
                   authorization: `bearer ${jwt}`,
-                  "apns-topic": bundleId,
-                  "apns-push-type": "alert",
-                  "apns-priority": "10",
+                  "apns-topic": activityPriority ? `${bundleId}.push-type.liveactivity` : bundleId,
+                  "apns-push-type": activityPriority ? "liveactivity" : "alert",
+                  "apns-priority": activityPriority ?? "10",
                   "apns-expiration": "0",
                 },
                 { signal },
@@ -197,7 +209,8 @@ const make = Effect.gen(function* () {
     "T3CODE_APNS_ENVIRONMENT",
   );
   const send = yield* makeSender(bundleId, environment === "sandbox");
-  const registry = yield* makeRegistry(`${environment}:${bundleId}`);
+  const topic = `${environment}:${bundleId}`;
+  const registry = yield* makeRegistry(topic);
   const environmentId = yield* (yield* ServerEnvironment).getEnvironmentId;
   const events = yield* (yield* MilestoneHub).subscribe({
     types: ["thread.needs_input", "thread.run_settled"],
@@ -213,6 +226,8 @@ const make = Effect.gen(function* () {
   );
   return DirectPush.of({
     bundleId,
+    topic,
+    sendActivity: send,
     register: Effect.fn("DirectPush.register")((sessionId, input) =>
       registry.register(sessionId, input).pipe(Effect.orElseSucceed(() => false)),
     ),

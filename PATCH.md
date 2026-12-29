@@ -126,8 +126,8 @@ The App Store binary cannot use this path. It requires a custom signed iOS app.
    tapping the alert should open the originating thread. Disable notifications in
    iOS and reopen the app to unregister, or revoke that session on the server.
 
-Alerts cover approvals, questions, failures and optionally completed turns, not
-Live Activities. Delivery is best effort without offline queuing. The switch shows
+Alerts cover approvals, questions, failures and optionally completed turns, titled
+with the thread. Delivery is best effort without offline queuing. The switch shows
 registration with at least one server, not proof of Apple delivery.
 
 Rebase points: [DirectPush.ts](apps/server/src/relay/DirectPush.ts) subscribes to
@@ -137,6 +137,24 @@ the [shared coordinator](packages/client-runtime/src/state/directPush.ts),
 [Expo signing config](apps/mobile/app.config.ts), and the startup, settings and
 relay guards in [mobile](apps/mobile/src/features/agent-awareness/directPush.ts)
 and [Nitro](apps/mobile-nitro/src/features/notifications/directPush.ts).
+
+### Live Activities
+
+- The Expo app shows one card per server on the lock screen and in the Dynamic Island,
+  since no relay merges them. It uses upstream's `AgentActivity` view.
+- iOS lets only an open app start a card: it starts when a message is sent, or when the
+  app opens while something is working. The server then updates it, sends it again every
+  4 minutes so it does not go stale, and ends it when nothing is working.
+- Thread and project titles pass through Apple, as they do with T3 Connect.
+- **Settings → Notifications → Live Activity Updates** turns it off. The Agent Activity
+  home screen widget and Nitro are not covered.
+
+Rebase points: [DirectLiveActivity.ts](apps/server/src/relay/DirectLiveActivity.ts) reads
+`getAgentAwarenessSnapshot` and `projectThreadAwarenessV2`, and its payload must keep
+matching the relay's [ApnsClient.ts](infra/relay/src/agentActivity/ApnsClient.ts) and the
+view's props. It is called through `serverSyncLiveActivity`. The app side is
+[directLiveActivity.ts](apps/mobile/src/features/agent-awareness/directLiveActivity.ts),
+reached from `armAgentAwarenessLiveActivityForLocalWork` and [App.tsx](apps/mobile/src/App.tsx).
 
 ## The iOS app's own name and look
 

@@ -104,6 +104,7 @@ export function createDirectPush<Failure>(options: {
     };
   }
   return {
+    targets,
     available,
     ready,
     start,

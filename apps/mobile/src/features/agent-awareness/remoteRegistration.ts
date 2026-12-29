@@ -519,6 +519,10 @@ export function armAgentAwarenessLiveActivityForLocalWork(input: {
   readonly threadTitle: string;
   readonly projectTitle: string;
 }): void {
+  if (Platform.OS === "ios" && Constants.expoConfig?.extra?.directPush === true) {
+    void import("./directLiveActivity").then((direct) => direct.armDirectLiveActivity(input));
+    return;
+  }
   if (!canRegisterRemoteLiveActivities() || !relayTokenProvider) {
     return;
   }

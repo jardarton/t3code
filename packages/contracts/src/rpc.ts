@@ -402,6 +402,8 @@ import {
 } from "./device.ts";
 import {
   DirectPushRegistration,
+  LiveActivityState,
+  LiveActivitySync,
   ServerConfigStreamEvent,
   DesktopUpdateCommitInput,
   OtlpEndpointCheckInput,
@@ -703,6 +705,7 @@ export const WS_METHODS = {
   serverGetResourceTelemetryHistory: "server.getResourceTelemetryHistory",
   serverRetryResourceTelemetry: "server.retryResourceTelemetry",
   serverRegisterDirectPush: "server.registerDirectPush",
+  serverSyncLiveActivity: "server.syncLiveActivity",
   serverCheckOtlpEndpoint: "server.checkOtlpEndpoint",
   serverSetTelemetryTier: "server.setTelemetryTier",
   serverReportClientError: "server.reportClientError",
@@ -1340,6 +1343,12 @@ const WsServerRetryResourceTelemetryRpc = Rpc.make(WS_METHODS.serverRetryResourc
 const WsServerRegisterDirectPushRpc = Rpc.make(WS_METHODS.serverRegisterDirectPush, {
   payload: DirectPushRegistration,
   success: Schema.Boolean,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsServerSyncLiveActivityRpc = Rpc.make(WS_METHODS.serverSyncLiveActivity, {
+  payload: LiveActivitySync,
+  success: Schema.NullOr(LiveActivityState),
   error: EnvironmentAuthorizationError,
 });
 
@@ -2905,6 +2914,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerGetResourceTelemetryHistoryRpc,
   WsServerRetryResourceTelemetryRpc,
   WsServerRegisterDirectPushRpc,
+  WsServerSyncLiveActivityRpc,
   WsServerCheckOtlpEndpointRpc,
   WsServerSetTelemetryTierRpc,
   WsServerReportClientErrorRpc,

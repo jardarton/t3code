@@ -1213,11 +1213,48 @@ export const ServerUpdateRefusal = Schema.Struct({
 });
 export type ServerUpdateRefusal = typeof ServerUpdateRefusal.Type;
 
+const ApnsToken = Schema.String.check(Schema.isPattern(/^(?:[a-fA-F0-9]{2}){16,128}$/));
 export const DirectPushRegistration = Schema.Struct({
-  token: Schema.NullOr(Schema.String.check(Schema.isPattern(/^(?:[a-fA-F0-9]{2}){16,128}$/))),
+  token: Schema.NullOr(ApnsToken),
   onlyWhenNeeded: Schema.Boolean,
 });
 export type DirectPushRegistration = typeof DirectPushRegistration.Type;
+
+/** A token registers the caller's Live Activity, null drops it, and none only reads. */
+export const LiveActivitySync = Schema.Struct({
+  token: Schema.optionalKey(Schema.NullOr(ApnsToken)),
+});
+export type LiveActivitySync = typeof LiveActivitySync.Type;
+
+/** The props of the mobile app's AgentActivity card. */
+export const LiveActivityState = Schema.Struct({
+  title: Schema.String,
+  subtitle: Schema.String,
+  activeCount: Schema.Int,
+  updatedAt: Schema.String,
+  activities: Schema.Array(
+    Schema.Struct({
+      environmentId: Schema.String,
+      threadId: Schema.String,
+      projectTitle: Schema.String,
+      threadTitle: Schema.String,
+      modelTitle: Schema.String,
+      phase: Schema.Literals([
+        "starting",
+        "running",
+        "waiting_for_approval",
+        "waiting_for_input",
+        "completed",
+        "failed",
+        "stale",
+      ]),
+      status: Schema.String,
+      updatedAt: Schema.String,
+      deepLink: Schema.String,
+    }),
+  ),
+});
+export type LiveActivityState = typeof LiveActivityState.Type;
 
 export const ServerConfig = Schema.Struct({
   directPushBundleId: Schema.optionalKey(TrimmedNonEmptyString),

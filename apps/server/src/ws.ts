@@ -324,6 +324,7 @@ import * as RepositoryIdentityResolver from "./project/RepositoryIdentityResolve
 import * as WorktreeSetupTracker from "./project/WorktreeSetupTracker.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as DirectPush from "./relay/DirectPush.ts";
+import { DirectLiveActivity } from "./relay/DirectLiveActivity.ts";
 import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as RemoteOpenTargets from "./environment/RemoteOpenTargets.ts";
 import * as DefectReporter from "./observability/DefectReporter.ts";
@@ -3475,6 +3476,7 @@ const layerWsRpc = (
       Effect.gen(function* () {
         const currentSessionId = currentSession.sessionId;
         const directPush = yield* DirectPush.DirectPush;
+        const liveActivity = yield* Effect.serviceOption(DirectLiveActivity);
         const sql = yield* SqlClient.SqlClient;
         const threadManagement = yield* ThreadManagementService.ThreadManagementService;
         const intakeContext = yield* Effect.context<
@@ -4511,6 +4513,10 @@ const layerWsRpc = (
           [WS_METHODS.serverGetWrappedHistory]: () => wrapped.read(),
           [WS_METHODS.serverRegisterDirectPush]: (input) =>
             directPush.register(currentSessionId, input),
+          [WS_METHODS.serverSyncLiveActivity]: (input) =>
+            Option.isNone(liveActivity)
+              ? Effect.succeed(null)
+              : liveActivity.value.sync(currentSessionId, input),
           [WS_METHODS.serverCheckOtlpEndpoint]: (input) => otlpEndpointCheck.check(input),
           [WS_METHODS.serverListTextGeneratorModels]: (input) => textGenerators.listModels(input),
           [WS_METHODS.serverPrepareTriage]: (input) => triage.prepare(input),

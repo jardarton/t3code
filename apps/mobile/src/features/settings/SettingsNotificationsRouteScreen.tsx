@@ -259,6 +259,16 @@ function DirectNotificationsScreen() {
               void save({ notificationsOnlyWhenNeeded })
             }
           />
+          <SettingsSwitchRow
+            icon="bolt.circle"
+            label={gt`Live Activity Updates`}
+            disabled={!available || !AsyncResult.isSuccess(preferences)}
+            value={
+              AsyncResult.isSuccess(preferences) &&
+              preferences.value.liveActivitiesEnabled !== false
+            }
+            onValueChange={(liveActivitiesEnabled) => void save({ liveActivitiesEnabled })}
+          />
         </SettingsSection>
       </ScrollView>
     </SettingsScreen>
