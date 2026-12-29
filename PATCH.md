@@ -137,3 +137,37 @@ the [shared coordinator](packages/client-runtime/src/state/directPush.ts),
 [Expo signing config](apps/mobile/app.config.ts), and the startup, settings and
 relay guards in [mobile](apps/mobile/src/features/agent-awareness/directPush.ts)
 and [Nitro](apps/mobile-nitro/src/features/notifications/directPush.ts).
+
+## The iOS app's own name and look
+
+- With `T3CODE_IOS_BUNDLE_ID` set, the Expo app is called Trådvesenet, uses the
+  `traadvesenet` link scheme and has its own icon, so it installs beside the
+  official app. Without it, upstream's names and icons are unchanged. The Xcode
+  project is named `Tradvesenet`. T3's splash screen is kept.
+- The default dark palette of the mobile clients is Abyss. Buttons are stone and
+  links smalt; ultraviolet is only for what is alive: working threads, focus and
+  the terminal cursor. The light palette and the other themes are upstream's.
+- Build and install from `apps/mobile`, with the three variables from step 3 above:
+
+  ```sh
+  export LANG=en_US.UTF-8 APP_VARIANT=production EXPO_NO_GIT_STATUS=1
+  nix shell nixpkgs#cocoapods -c ./node_modules/.bin/expo prebuild --clean --platform ios
+  nix shell nixpkgs#cocoapods -c xcodebuild -workspace ios/Tradvesenet.xcworkspace \
+    -scheme Tradvesenet -configuration Release -destination 'generic/platform=iOS' \
+    -derivedDataPath ios/build/device -allowProvisioningUpdates \
+    DEVELOPMENT_TEAM="$T3CODE_IOS_TEAM_ID" build
+  xcrun devicectl device install app --device <udid> \
+    ios/build/device/Build/Products/Release-iphoneos/Tradvesenet.app
+  ```
+
+  The team is passed because Expo leaves it unset on the share extension. The first
+  build needs an Apple ID signed in to Xcode: an App Store Connect key cannot create
+  the App Group. If it reports "No Accounts", open Xcode's Accounts settings and retry.
+
+Rebase points: the `variant` override in [app.config.ts](apps/mobile/app.config.ts),
+[assets/fork](assets/fork), [abyssTheme.ts](packages/shared/src/abyssTheme.ts) and its
+use in [mobileTheme.ts](packages/shared/src/mobileTheme.ts) and
+[generate-uniwind-themes.mts](apps/mobile/scripts/generate-uniwind-themes.mts). On a
+conflict in `generated-uniwind-*` or `clerk-theme.json`, take upstream's side and run
+`vp run generate` in `apps/mobile`. A new color role upstream is a type error in
+`abyssTheme.ts`.

@@ -111,7 +111,6 @@ function resolveAppVariant(value: string | undefined): AppVariant {
   }
 }
 
-const variant = VARIANT_CONFIG[APP_VARIANT];
 const directBundleId = repoEnv.T3CODE_IOS_BUNDLE_ID?.trim();
 const directTeamId = repoEnv.T3CODE_IOS_TEAM_ID?.trim();
 if (
@@ -125,6 +124,18 @@ if (
     "Direct push requires a custom T3CODE_IOS_BUNDLE_ID and paid T3CODE_IOS_TEAM_ID.",
   );
 }
+// Fork: its own name, scheme and icon, so it installs beside the official app.
+const variant = directBundleId
+  ? {
+      ...VARIANT_CONFIG[APP_VARIANT],
+      appName: "Trådvesenet",
+      scheme: "traadvesenet",
+      assets: {
+        ...VARIANT_CONFIG[APP_VARIANT].assets,
+        iosIcon: fromRepoRoot("assets/fork/app-icon.icon"),
+      },
+    }
+  : VARIANT_CONFIG[APP_VARIANT];
 // Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.
 const HOSTED_APP_HOST = "app.t3.codes";
 const iosBundleIdentifier = isIosPersonalTeamBuild

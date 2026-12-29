@@ -26,6 +26,7 @@ it("requires a signing team and isolates custom push builds from upstream update
   expect(config.ios?.bundleIdentifier).toBe("org.example.fork");
   expect(config.ios?.appleTeamId).toBe("EXAMPLE123");
   expect(config.extra?.directPush).toBe(true);
+  expect([config.name, config.scheme]).toEqual(["Trådvesenet", "traadvesenet"]);
   expect(config.updates?.enabled).toBe(false);
   expect(config.plugins).toContainEqual([
     "expo-notifications",

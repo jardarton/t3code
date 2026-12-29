@@ -3,6 +3,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import tailwindColors from "tailwindcss/colors";
+import { ULTRAVIOLET } from "@t3tools/shared/abyssTheme";
 import { BUILT_IN_THEME_IDS, type BuiltInThemeId } from "@t3tools/shared/themePalettes";
 
 import {
@@ -224,6 +225,8 @@ export const renderUniwindThemesCSS = () => {
       renderVariant(appearance, {
         ...getMobileThemeVariables(DEFAULT_MOBILE_THEME_ID, appearance),
         ...adaptiveVariablesFor(appearance),
+        // The color of a working thread.
+        ...(appearance === "dark" ? { "--color-adaptive-sky-600-400": ULTRAVIOLET } : {}),
         ...clerkVariablesFor(appearance),
       }),
     ),
