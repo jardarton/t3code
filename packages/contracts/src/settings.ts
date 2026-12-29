@@ -1391,7 +1391,9 @@ export const ProjectSettingsOverrides = Schema.Struct({
   // Sparse: merged per name over the environment's value, not a replacement.
   mcpServers: ForwardCompatibleOptional(McpServerProjectOverrides),
   disabledSkills: ForwardCompatibleOptional(DisabledSkillsProjectOverride),
-} satisfies Record<ProjectScopedServerSettingKey | "providerInstances", unknown>);
+  // Fork: project-only, no environment value. "minimal" serves projects that are not about code.
+  agentToolset: Schema.optionalKey(Schema.Literals(["full", "minimal"])),
+} satisfies Record<ProjectScopedServerSettingKey | "providerInstances" | "agentToolset", unknown>);
 export type ProjectSettingsOverrides = typeof ProjectSettingsOverrides.Type;
 
 // Whole-entry writers must round-trip unknown keys; keep the type closed to catch misspellings.

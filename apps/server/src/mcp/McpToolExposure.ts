@@ -20,6 +20,17 @@ const PROXY_DIRECT_TOOLS: ReadonlySet<string> = new Set([
   "t3_submit_output",
 ]);
 
+/** Fork: all that a project with `agentToolset: "minimal"` can list or call. */
+export const MINIMAL_TOOLS: ReadonlySet<string> = new Set([
+  "html_preview",
+  "html_render",
+  "send_to_user",
+  "t3_background_wait",
+  "t3_attachment_prepare_upload",
+  "t3_attachment_discard",
+  "t3_thread_send_attachments",
+]);
+
 const MAX_RESULTS = 10;
 // Antigravity caps inline MCP tool results around 10 KB; stay comfortably under it so JSON schemas never truncate.
 const MAX_PROXY_SCHEMA_BYTES = 8_000;

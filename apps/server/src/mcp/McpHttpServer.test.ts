@@ -2073,6 +2073,18 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
         ok: true,
       });
 
+      // Fork: a minimal project can neither list nor call the rest.
+      const minimalIssued = yield* registry.issue({
+        threadId: ThreadId.make("thread-minimal"),
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        capabilities: new Set(["minimal-tools"]),
+      });
+      const minimal = yield* session(
+        minimalIssued.config.authorizationHeader.slice("Bearer ".length),
+      );
+      expect(yield* minimal.listed).toEqual([]);
+      expect((yield* minimal.call("schedule_task", {})).result?.structuredContent).toBeUndefined();
+
       // Dynamic deferred mode (Copilot): omits inputSchema and adds matches to tools/list.
       expect(
         (yield* deferring.call("tool_search", { query: "browser" })).result?.structuredContent,

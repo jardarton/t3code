@@ -285,7 +285,10 @@ import {
   T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
   t3CodeOrchestrationInstructions,
 } from "@t3tools/provider-core/server/orchestrationInstructions";
-import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
+import {
+  buildRuntimeInstructions,
+  buildWorkspaceInstructions,
+} from "@t3tools/provider-core/server/runtimeInstructions";
 import {
   extractStreamedToolField,
   mcpToolPresentation,
@@ -3127,6 +3130,8 @@ export function makeClaudeQueryOptions(input: {
   /** The thread's T3 MCP session holds the `device` capability. */
   readonly deviceToolsAvailable?: boolean;
   readonly homeWidgetsAvailable?: boolean;
+  /** The thread's T3 MCP session holds the `minimal-tools` capability. */
+  readonly minimalTools?: boolean;
   readonly tools?: ClaudeAgentSdkQueryTools;
   readonly allowedTools?: ReadonlyArray<string>;
   readonly disallowedTools?: ReadonlyArray<string>;
@@ -3345,6 +3350,22 @@ export function makeClaudeQueryOptions(input: {
       : { plugins: pluginDirectories.map((path) => ({ type: "local" as const, path })) }),
     ...(Object.keys(extraArgs).length === 0 ? {} : { extraArgs }),
   };
+  // Fork: replaced here rather than branched above, so upstream edits to that text merge cleanly.
+  if (input.minimalTools === true) {
+    options.systemPrompt = {
+      type: "preset",
+      preset: "claude_code",
+      append: [
+        buildWorkspaceInstructions({ cwd: input.cwd, workspace: input.workspace }),
+        CLAUDE_BACKGROUND_MOVE_INSTRUCTIONS.trim(),
+        CLAUDE_BACKGROUND_WAIT_INSTRUCTIONS.trim(),
+        CLAUDE_SEND_TO_USER_INSTRUCTIONS.trim(),
+        ...launchAppendSystemPrompt,
+      ]
+        .filter((text) => text !== "")
+        .join("\n\n"),
+    };
+  }
   const additionalDirectories = [
     ...(input.cwd === null ? [] : [input.cwd]),
     ...(input.workspace?.extraRoots ?? []),
@@ -17429,6 +17450,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               : { mcpServers: mcpOverrides.mcpServers }),
             browserToolsAvailable: mcpSession?.capabilities?.has("preview") === true,
             deviceToolsAvailable: mcpSession?.capabilities?.has("device") === true,
+            minimalTools: mcpSession?.capabilities?.has("minimal-tools") === true,
             homeWidgetsAvailable: Option.exists(
               yield* Effect.serviceOption(FeatureFlags.FeatureFlags),
               (flags) => flags.homeWidgets,

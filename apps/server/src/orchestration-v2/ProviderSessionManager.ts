@@ -656,6 +656,7 @@ export const layerWithOptions = (
           if (Option.isNone(serverSettings))
             return {
               mcpProject: undefined,
+              minimal: false,
               browser: true,
               device: false,
               tools: EMPTY_MCP_PROVIDER_SESSION_TOOLS,
@@ -667,6 +668,8 @@ export const layerWithOptions = (
             const thread = yield* projectionStore.getThread(threadId);
             const mcp = {
               mcpProject: mcpProjectFor(settings, thread),
+              minimal:
+                settings.projectSettingsOverrides[thread.projectId]?.agentToolset === "minimal",
               tools: resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
             };
             const entries = Object.values(settings.projectSettingsOverrides);
@@ -706,7 +709,8 @@ export const layerWithOptions = (
                 );
                 // Servers can be withheld, but skills and the agent's own servers belong to the
                 // provider: every one still known to be off stays off.
-                const lastTools = (yield* mcpSessions.read(threadId))?.tools;
+                const lastSession = yield* mcpSessions.read(threadId);
+                const lastTools = lastSession?.tools;
                 const lastKnown = lastTools?.disabledSkills ?? [];
                 // The agent's own servers turned off don't depend on the project or thread.
                 const serversOff =
@@ -725,6 +729,7 @@ export const layerWithOptions = (
                   browser: false,
                   device: false,
                   mcpProject: undefined,
+                  minimal: lastSession?.capabilities?.has("minimal-tools") === true,
                   tools: agentTools([], [...lastKnown, ...threadOff], serversOff),
                 };
               }),
@@ -914,8 +919,13 @@ export const layerWithOptions = (
               mcpProject,
               browser: browserToolsAvailable,
               device: deviceToolsAvailable,
+              minimal,
               tools: configured,
-            } = yield* agentAccessSettings(threadId);
+            } = yield* agentAccessSettings(threadId).pipe(
+              Effect.map((access) =>
+                access.minimal ? { ...access, browser: false, device: false } : access,
+              ),
+            );
             const routedFingerprint = mcpGatewayEnabled ? configured.fingerprint : undefined;
             const tools = yield* withEnvironmentReferences(threadId, configured);
             const capabilities = new Set<import("../mcp/McpInvocationContext.ts").McpCapability>([
@@ -926,6 +936,7 @@ export const layerWithOptions = (
             ]);
             if (browserToolsAvailable) capabilities.add("preview");
             if (deviceToolsAvailable) capabilities.add("device");
+            if (minimal) capabilities.add("minimal-tools");
             const backgroundWait = yield* registry.get(providerInstanceId).pipe(
               Effect.flatMap((adapter) => adapter.getCapabilities()),
               Effect.map((adapter) => adapter.tools.supportsBackgroundWait === true),
@@ -959,6 +970,7 @@ export const layerWithOptions = (
                 resolved.thread.providerInstanceId === providerInstanceId &&
                 resolved.capabilities.has("preview") === browserToolsAvailable &&
                 resolved.capabilities.has("device") === deviceToolsAvailable &&
+                resolved.capabilities.has("minimal-tools") === minimal &&
                 // A failed capability read cannot tell that the live credential is wrong.
                 (Option.isNone(backgroundWait) ||
                   resolved.capabilities.has("background-wait") === backgroundWait.value) &&

@@ -1010,6 +1010,7 @@ function runBrowserAccessScenario(input: {
   readonly mcpServers?: ServerSettingsType["mcpServers"];
   readonly projectMcpServers?: McpServerProjectOverrides;
   readonly disabledAgentMcpServers?: ReadonlyArray<string>;
+  readonly agentToolset?: "full" | "minimal";
 }) {
   return Effect.gen(function* () {
     const state = yield* Ref.make(emptyState);
@@ -1073,6 +1074,7 @@ function runBrowserAccessScenario(input: {
               projectSettingsOverrides: {
                 [projectId]: {
                   enableAgentBrowserAccess: input.projectOverride,
+                  ...(input.agentToolset === undefined ? {} : { agentToolset: input.agentToolset }),
                   ...(input.deviceOverride === undefined
                     ? {}
                     : { enableAgentDeviceAccess: input.deviceOverride }),
@@ -1090,6 +1092,25 @@ function runBrowserAccessScenario(input: {
     return (yield* Ref.get(mcpConfigs))[0];
   });
 }
+
+it.effect("a minimal project narrows its sessions' tools and withholds the browser", () =>
+  Effect.gen(function* () {
+    const full = yield* runBrowserAccessScenario({
+      enableAgentBrowserAccess: true,
+      projectOverride: true,
+      agentToolset: "full",
+    });
+    assert.isFalse(full?.capabilities?.has("minimal-tools"));
+    assert.isTrue(full?.browserToolsAvailable);
+    const minimal = yield* runBrowserAccessScenario({
+      enableAgentBrowserAccess: true,
+      projectOverride: true,
+      agentToolset: "minimal",
+    });
+    assert.isTrue(minimal?.capabilities?.has("minimal-tools"));
+    assert.isFalse(minimal?.browserToolsAvailable);
+  }),
+);
 
 it.effect("ProviderSessionManagerV2 opens independent sessions concurrently", () =>
   Effect.gen(function* () {

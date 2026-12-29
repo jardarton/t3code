@@ -764,6 +764,22 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     assert.isNull(bare.extraArgs?.["plugin-dir"]);
   });
 
+  it("leaves T3 Code's instructions out of a minimal session but keeps launch arguments", () => {
+    const { systemPrompt } = ClaudeAdapter.makeClaudeQueryOptions({
+      modelSelection: CLAUDE_TEST_MODEL_SELECTION,
+      nativeThreadId: "native-minimal",
+      resume: false,
+      cwd: "/workspace",
+      mcpServers: { "t3-code": { type: "http", url: "http://127.0.0.1/mcp" } },
+      minimalTools: true,
+      settings: { ...AUTO_COMPACT_CLAUDE_SETTINGS, launchArgs: "--append-system-prompt Mine" },
+    });
+    const append = (systemPrompt as { readonly append: string }).append;
+    assert.notMatch(append, /orchestration|delegate_task|pull_request|runtime_info/);
+    assert.include(append, "send_to_user");
+    assert.isTrue(append.endsWith("Mine"));
+  });
+
   it("makes a resumed Claude session wait for its MCP servers before the first request", () => {
     const appThread = {
       lineage: {

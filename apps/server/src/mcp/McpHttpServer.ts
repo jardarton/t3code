@@ -2020,8 +2020,14 @@ const layerDeferredListing = McpServer.visibility(
     const exposure = yield* McpToolExposure.McpToolExposure;
     // Untraced: it runs once per tool on every list request.
     return Effect.fnUntraced(function* ({ method, target, headers }: McpServer.MiddlewareOptions) {
-      if (method !== "tools/list") return true;
       const scope = yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext);
+      if (
+        Option.getOrUndefined(scope)?.capabilities.has("minimal-tools") === true &&
+        !McpToolExposure.MINIMAL_TOOLS.has(target)
+      ) {
+        return false;
+      }
+      if (method !== "tools/list") return true;
       const providerSessionId = Option.getOrUndefined(scope)?.thread?.providerSessionId;
       if (
         providerSessionId !== undefined &&

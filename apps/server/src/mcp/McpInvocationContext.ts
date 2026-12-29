@@ -27,6 +27,8 @@ const ALL_MCP_CAPABILITIES = [
   "pull-requests",
   "issues",
   "background-wait",
+  // Fork: narrows the session to `MINIMAL_TOOLS` instead of granting anything.
+  "minimal-tools",
 ] as const;
 export type McpCapability = (typeof ALL_MCP_CAPABILITIES)[number];
 

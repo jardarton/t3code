@@ -67,6 +67,30 @@ The changes live in
 [ws.ts](apps/server/src/ws.ts), and
 [projectSettings.ts](packages/shared/src/projectSettings.ts).
 
+## Projects without T3 Code's instructions and tools
+
+- `agentToolset: "minimal"` in a project's `projectSettingsOverrides` entry is for
+  projects that use this server as an agent backend and are not about code. Absent
+  or `"full"` is upstream's behavior.
+- Minimal sessions get none of T3 Code's guidance on delegation, threads, worktrees,
+  pull requests, browser or devices. Claude keeps three short notes on background
+  work and `send_to_user`; Codex gets nothing.
+- They can list and call only `MINIMAL_TOOLS`. Every other T3 tool answers as if it
+  did not exist. The project's own MCP servers are unaffected.
+- Set it with `server.updateSettings`; there is no switch in the clients. It applies
+  when a thread's agent session next opens.
+- Only Claude and Codex are supported. Other providers get the short tool list but
+  still receive the full instructions, so leave their projects on `"full"`.
+
+The setting becomes a `minimal-tools` MCP capability in
+[ProviderSessionManager.ts](apps/server/src/orchestration-v2/ProviderSessionManager.ts),
+which everything else reads. [McpHttpServer.ts](apps/server/src/mcp/McpHttpServer.ts)
+filters tools in `layerDeferredListing`, from the list in
+[McpToolExposure.ts](apps/server/src/mcp/McpToolExposure.ts). The Claude adapter
+replaces the finished system prompt instead of branching inside it, and Codex skips
+its T3 context, so upstream can reword its instructions without conflicts. When
+rebasing, check whether new instructions are added outside those two places.
+
 ## Direct iPhone notifications
 
 Each paired server sends ordinary alerts directly to Apple over outbound HTTPS
